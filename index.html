@@ -678,7 +678,6 @@
       }
     }
 
-    // 切換三種測試模式並同步控制各區塊顯示狀態
     function setTestMode(mode) {
       currentTestMode = mode;
       ['copy', 'image', 'matrix'].forEach(m => {
@@ -772,7 +771,6 @@
       }
     }
 
-    // 清空並隱藏下方評估預測區塊與分數徽章
     function resetEvaluationResults() {
       lastEvaluation = null;
       document.getElementById('resultsSection').classList.add('hidden');
@@ -793,7 +791,6 @@
       }
     }
 
-    // 清除單一版本的標題、內文、行動呼籲與優化狀態，並同步清空下方評估預測
     function clearVariantCopy(variant) {
       const titleEl = document.getElementById(`title${variant}`);
       const bodyEl = document.getElementById(`body${variant}`);
@@ -821,7 +818,6 @@
       showToast(`已清除版本 ${variant} 文案與下方評估結果`);
     }
 
-    // 一鍵清空版本 A 與版本 B 的全部文案內容，並同步清空下方評估預測
     function clearAllCopy() {
       const hasAnyText = ['A', 'B'].some(v =>
         document.getElementById(`title${v}`).value.trim() ||
@@ -1068,7 +1064,8 @@
         const contrast = Math.min(100, Math.round(Math.sqrt(variance) * 1.4));
         const avgSaturation = Math.round((satSum / totalPixels) * 100);
         const warmRatio = Math.round((warmCount / totalPixels) * 100);
-        const edgeScore = Math.min(100, Math.round((edgeCount / totalPixels) * 170));
+        const validAdjacentPairs = Math.max(1, (totalPixels - targetH) + (totalPixels - targetW));
+        const edgeScore = Math.round((edgeCount / validAdjacentPairs) * 100);
 
         imageMetrics[variant] = {
           dataUrl,
@@ -1496,7 +1493,7 @@
           { name: "輪廓對比與結構辨識度", a: dA.focalClarity, b: dB.focalClarity },
           { name: "規格細節與檢驗線索強度", a: dA.techTrust, b: dB.techTrust },
           { name: "人物互動與暖調場景豐富度", a: dA.lifestyleAppeal, b: dB.lifestyleAppeal },
-          { name: "視覺資訊完整度與曝光適配", a: dA.platformFit, b: dB.platformFit }
+          { name: "曝光適配與內容線索具備度", a: dA.platformFit, b: dB.platformFit }
         ];
       } else {
         document.getElementById('dimensionsTitle').textContent = "文案六大心理維度對比";
@@ -1799,7 +1796,6 @@
       `).join('');
     }
 
-    // 依投放目標平台自動切換三種真實社群版型（純圖片模式不帶出背景預設文字）
     function selectMockupTarget(code) {
       currentMockupTarget = code;
       const bar = document.getElementById('mockupSwitchBar');
