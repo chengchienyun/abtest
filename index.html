@@ -1416,14 +1416,48 @@
       newBody = newBody.replace(/^[，、\s]+|[，、\s]+$/g, '').trim();
 
       if (!LEXICON.hasQuestion.test(newTitle)) {
-        const base = (newTitle || newBody.split(/[。！？\n]/)[0] || "這項日常困擾").slice(0, 16);
-        newTitle = `還在煩惱「${base}」嗎？`;
-        rules.push("將平淡標題重構為反問痛點句以提升首秒注意力");
+        const rawHook = (newTitle || newBody.split(/[。！？\n]/)[0] || "").replace(/[！!。．]+$/g, '').trim();
+        const combinedText = `${rawHook} ${newBody}`;
+        const isAestheticHook = LEXICON.aestheticWords.some(w => combinedText.includes(w));
+
+        if (!rawHook) {
+          newTitle = isAestheticHook
+            ? "想讓每天出門的日常穿搭更有質感嗎？"
+            : "早八通勤或趕報告，總覺得少了神隊友嗎？";
+        } else if (rawHook.includes("需要")) {
+          newTitle = rawHook.replace(/需要(一點|一個)?/, "總是找不到") + "嗎？";
+        } else if (rawHook.includes("覺得") || rawHook.includes("怕") || rawHook.includes("擔心")) {
+          newTitle = rawHook.replace(/^(總是|常常|每次)?/, "你是不是也") + "？";
+        } else if (isAestheticHook) {
+          const cleanSubject = rawHook.replace(/(不可缺少的|推薦|首選|必備|單品)/g, '').trim();
+          newTitle = cleanSubject.length >= 4 && cleanSubject.length <= 22
+            ? `想讓「${cleanSubject}」成為你的穿搭亮點嗎？`
+            : "想讓日常穿搭與生活質感瞬間升級嗎？";
+        } else if (rawHook.length <= 22) {
+          newTitle = `還在煩惱「${rawHook}」嗎？`;
+        } else {
+          const firstClause = rawHook.split(/[，,、]/)[0].trim();
+          newTitle = firstClause.length >= 4 && firstClause.length <= 22
+            ? `還在煩惱「${firstClause}」嗎？`
+            : "正在尋找更適合大學生日常的實用好物嗎？";
+        }
+        rules.push("將平淡標題重構為自然反問痛點句以提升首秒注意力");
       }
 
+      // 依文案訴求自然補強第二人稱與校園情境（避免每次重複硬塞同一句罐頭開場白）
       if (!newBody.includes("你") && !newBody.includes("您")) {
-        newBody = `你是不是也遇過相同困擾？${newBody}`;
-        rules.push("強化第二人稱對話視角以拉近受眾距離");
+        const hasVibe = LEXICON.aestheticWords.some(w => newBody.includes(w));
+        const hasValue = LEXICON.valueWords.some(w => newBody.includes(w));
+        if (hasVibe) {
+          newBody = `${newBody} 讓你的日常穿搭與生活質感瞬間升級！`;
+          rules.push("自然融入第二人稱生活質感結語，避免制式開場");
+        } else if (hasValue) {
+          newBody = `${newBody} 幫你省荷包又不踩雷，上課通勤都實用！`;
+          rules.push("自然融入第二人稱高 CP 值生活結語，避免制式開場");
+        } else {
+          newBody = `${newBody} 陪你輕鬆搞定早八通勤與日常大小事！`;
+          rules.push("自然融入第二人稱校園生活場景結語，避免制式開場");
+        }
       }
 
       if (!newCta || LEXICON.highFrictionCta.some(w => newCta.includes(w))) {
@@ -1667,18 +1701,31 @@
         const pctA = Number((probA * 100).toFixed(1));
         const pctB = Number((100 - pctA).toFixed(1));
 
-        const winIsA = scoreA >= scoreB;
+        const isTie = scoreA === scoreB;
+        const winIsA = scoreA > scoreB;
         const winLabel = winIsA ? "版本 A" : "版本 B";
-        const winPct = winIsA ? pctA : pctB;
+        const winPct = isTie ? 50 : (winIsA ? pctA : pctB);
         const modeTitle = currentTestMode === 'image' ? "圖片測試模式" : "文案測試模式";
 
-        const reasonSummary = currentTestMode === 'image'
-          ? (winIsA
-              ? `版本 A（${imageMetrics.A.orientationLabel}）在畫面資訊清晰度與整體視覺吸引力上較符合大學生偏好。`
-              : `版本 B（${imageMetrics.B.orientationLabel}）在情境感染力與色彩美感表現上較具第一眼吸睛優勢。`)
-          : (winIsA
-              ? `版本 A（${copyA.orientationLabel}）在「${plat.name}」情境下更具說服力（${plat.focusNote}）。`
-              : `版本 B（${copyB.orientationLabel}）在「${plat.name}」情境下更具點擊誘因（${plat.focusNote}）。`);
+        let bannerHeading = `預測勝出版本：${winLabel}`;
+        let bannerDesc = '';
+        let pctColorClass = winIsA ? 'text-[#5C766D]' : 'text-[#8A7E72]';
+
+        if (isTie) {
+          predictedWinnerCode = 'TIE';
+          bannerHeading = "雙方評分平手（50% ／ 50%）";
+          bannerDesc = `雙方綜合評分皆為 ${scoreA} 分，預估受眾偏好各占 50%。兩版本目前內容或視覺表現相當，建議可嘗試微調標題、CTA 或切換投放平台再測。`;
+          pctColorClass = 'text-[#5A544E]';
+        } else {
+          const reasonSummary = currentTestMode === 'image'
+            ? (winIsA
+                ? `版本 A（${imageMetrics.A.orientationLabel}）在畫面資訊清晰度與整體視覺吸引力上較符合大學生偏好。`
+                : `版本 B（${imageMetrics.B.orientationLabel}）在情境感染力與色彩美感表現上較具第一眼吸睛優勢。`)
+            : (winIsA
+                ? `版本 A（${copyA.orientationLabel}）在「${plat.name}」情境下更具說服力（${plat.focusNote}）。`
+                : `版本 B（${copyB.orientationLabel}）在「${plat.name}」情境下更具點擊誘因（${plat.focusNote}）。`);
+          bannerDesc = `雙方綜合評分為版本 A ${scoreA} 分對版本 B ${scoreB} 分，預估受眾偏好勝率為 ${winPct}%。${reasonSummary}`;
+        }
 
         winnerBanner.innerHTML = `
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
@@ -1687,15 +1734,15 @@
                 ${modeTitle} · ${plat.name}
               </div>
               <h2 class="text-xl sm:text-2xl font-bold text-[#2B2926]">
-                預測勝出版本：${winLabel}
+                ${bannerHeading}
               </h2>
               <p class="text-xs sm:text-sm text-[#5A544E] leading-relaxed">
-                雙方綜合評分為版本 A ${scoreA} 分對版本 B ${scoreB} 分，預估受眾偏好勝率為 ${winPct}%。${reasonSummary}
+                ${bannerDesc}
               </p>
             </div>
             <div class="bg-[#F7F6F2] border border-[#E5E2DC] rounded-lg px-6 py-4 text-center min-w-[180px]">
               <div class="text-xs text-[#7A746D] font-medium">預估偏好勝率</div>
-              <div class="text-3xl font-bold ${winIsA ? 'text-[#5C766D]' : 'text-[#8A7E72]'} mt-1">${winPct}%</div>
+              <div class="text-3xl font-bold ${pctColorClass} mt-1">${winPct}%</div>
               <div class="text-[11px] text-[#6E6963] mt-1">版本 A ${pctA}% ／ 版本 B ${pctB}%</div>
             </div>
           </div>
