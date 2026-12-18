@@ -218,21 +218,14 @@
 
           <div class="pt-1 space-y-2">
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="autoOptimizeCopy('A')" class="flex-1 py-2 px-3 bg-[#EDF2F0] hover:bg-[#E1EAE6] text-[#3B5049] border border-[#CFDAD5] rounded-lg text-xs font-semibold transition">
-                一鍵優化文案
-              </button>
-              <button type="button" onclick="copyVariantText('A')" class="py-2 px-3 bg-white hover:bg-[#F7F6F2] text-[#3D3A36] border border-[#E5E2DC] rounded-lg text-xs font-semibold transition flex items-center gap-1">
+              <button type="button" onclick="copyVariantText('A')" class="flex-1 py-2 px-3 bg-white hover:bg-[#F7F6F2] text-[#3D3A36] border border-[#E5E2DC] rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 <span>複製文案</span>
               </button>
               <button type="button" onclick="clearVariantCopy('A')" class="py-2 px-3 bg-[#F5E7E4] hover:bg-[#ECD6D1] text-[#8F4339] rounded-lg text-xs font-semibold transition">
                 清除文案
               </button>
-              <button type="button" id="undoOptBtnA" onclick="undoOptimizeCopy('A')" class="hidden py-2 px-3 bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#5A544E] border border-[#E5E2DC] rounded-lg text-xs font-semibold transition">
-                還原原版
-              </button>
             </div>
-            <div id="optimizeLogA" class="hidden text-[11px] text-[#45413C] bg-[#F7F6F2] border border-[#E5E2DC] rounded-lg p-3 leading-relaxed"></div>
           </div>
         </div>
       </div>
@@ -318,21 +311,14 @@
 
           <div class="pt-1 space-y-2">
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="autoOptimizeCopy('B')" class="flex-1 py-2 px-3 bg-[#F4EFE9] hover:bg-[#EAE3DA] text-[#5C5147] border border-[#E0D7CC] rounded-lg text-xs font-semibold transition">
-                一鍵優化文案
-              </button>
-              <button type="button" onclick="copyVariantText('B')" class="py-2 px-3 bg-white hover:bg-[#F7F6F2] text-[#3D3A36] border border-[#E5E2DC] rounded-lg text-xs font-semibold transition flex items-center gap-1">
+              <button type="button" onclick="copyVariantText('B')" class="flex-1 py-2 px-3 bg-white hover:bg-[#F7F6F2] text-[#3D3A36] border border-[#E5E2DC] rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 <span>複製文案</span>
               </button>
               <button type="button" onclick="clearVariantCopy('B')" class="py-2 px-3 bg-[#F5E7E4] hover:bg-[#ECD6D1] text-[#8F4339] rounded-lg text-xs font-semibold transition">
                 清除文案
               </button>
-              <button type="button" id="undoOptBtnB" onclick="undoOptimizeCopy('B')" class="hidden py-2 px-3 bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#5A544E] border border-[#E5E2DC] rounded-lg text-xs font-semibold transition">
-                還原原版
-              </button>
             </div>
-            <div id="optimizeLogB" class="hidden text-[11px] text-[#45413C] bg-[#F7F6F2] border border-[#E5E2DC] rounded-lg p-3 leading-relaxed"></div>
           </div>
         </div>
       </div>
@@ -585,7 +571,6 @@
     let matrixDimTab = 'copy';
     let activeUploadTarget = 'A';
     let imageMetrics = { A: null, B: null };
-    let preOptimizeSnapshot = { A: null, B: null };
     let lastEvaluation = null;
     let currentMockupTarget = 'A';
     let testHistory = [];
@@ -647,12 +632,6 @@
       document.getElementById('ctaB').value = p.ctaB;
       document.getElementById('platformSelect').value = p.platform;
 
-      preOptimizeSnapshot.A = null;
-      preOptimizeSnapshot.B = null;
-      document.getElementById('undoOptBtnA').classList.add('hidden');
-      document.getElementById('undoOptBtnB').classList.add('hidden');
-      document.getElementById('optimizeLogA').classList.add('hidden');
-      document.getElementById('optimizeLogB').classList.add('hidden');
       document.getElementById('presetMenu').classList.add('hidden');
 
       updateCharCount();
@@ -805,10 +784,6 @@
       bodyEl.value = '';
       ctaEl.value = '';
 
-      preOptimizeSnapshot[variant] = null;
-      document.getElementById(`undoOptBtn${variant}`).classList.add('hidden');
-      document.getElementById(`optimizeLog${variant}`).classList.add('hidden');
-
       updateCharCount();
 
       if (currentTestMode !== 'image') {
@@ -834,9 +809,6 @@
         document.getElementById(`title${v}`).value = '';
         document.getElementById(`body${v}`).value = '';
         document.getElementById(`cta${v}`).value = '';
-        preOptimizeSnapshot[v] = null;
-        document.getElementById(`undoOptBtn${v}`).classList.add('hidden');
-        document.getElementById(`optimizeLog${v}`).classList.add('hidden');
       });
 
       updateCharCount();
@@ -868,13 +840,6 @@
         cbA.checked = cbB.checked;
         cbB.checked = tmp;
       });
-
-      preOptimizeSnapshot.A = null;
-      preOptimizeSnapshot.B = null;
-      document.getElementById('undoOptBtnA').classList.add('hidden');
-      document.getElementById('undoOptBtnB').classList.add('hidden');
-      document.getElementById('optimizeLogA').classList.add('hidden');
-      document.getElementById('optimizeLogB').classList.add('hidden');
 
       ['A', 'B'].forEach(v => {
         const m = imageMetrics[v];
@@ -1359,153 +1324,6 @@
         orientation,
         orientationLabel: orientation === 'hedonic' ? '享樂導向' : '實用導向'
       };
-    }
-
-    function autoOptimizeCopy(variant) {
-      const titleEl = document.getElementById(`title${variant}`);
-      const bodyEl = document.getElementById(`body${variant}`);
-      const ctaEl = document.getElementById(`cta${variant}`);
-      const platformKey = document.getElementById('platformSelect').value;
-
-      const origTitle = titleEl.value.trim();
-      const origBody = bodyEl.value.trim();
-      const origCta = ctaEl.value.trim();
-
-      if (!origTitle && !origBody) {
-        showToast("請先輸入文案內容再執行優化", false);
-        return;
-      }
-
-      const beforeScore = scoreAdCopy(origTitle, origBody, origCta, platformKey).total;
-      preOptimizeSnapshot[variant] = { title: origTitle, body: origBody, cta: origCta };
-
-      let newTitle = origTitle;
-      let newBody = origBody;
-      let newCta = origCta;
-      const rules = [];
-
-      const workplaceMap = {
-        "開會": "早八上課",
-        "報表": "期末報告",
-        "辦公桌": "宿舍書桌",
-        "主管": "教授",
-        "加班": "趕報告",
-        "商務菁英": "大學生"
-      };
-      let workChanged = 0;
-      Object.keys(workplaceMap).forEach(k => {
-        if (newTitle.includes(k) || newBody.includes(k)) {
-          workChanged++;
-          newTitle = newTitle.replaceAll(k, workplaceMap[k]);
-          newBody = newBody.replaceAll(k, workplaceMap[k]);
-        }
-      });
-      if (workChanged > 0) rules.push(`將 ${workChanged} 處職場用語轉換為大學生校園生活情境`);
-
-      let bureauRemoved = 0;
-      LEXICON.bureaucraticWords.forEach(w => {
-        if (newTitle.includes(w) || newBody.includes(w)) {
-          bureauRemoved++;
-          newTitle = newTitle.replaceAll(w, "");
-          newBody = newBody.replaceAll(w, "");
-        }
-      });
-      if (bureauRemoved > 0) rules.push(`清除 ${bureauRemoved} 處生硬官腔宣傳詞`);
-
-      newTitle = newTitle.replace(/^[，、\s]+|[，、\s]+$/g, '').trim();
-      newBody = newBody.replace(/^[，、\s]+|[，、\s]+$/g, '').trim();
-
-      if (!LEXICON.hasQuestion.test(newTitle)) {
-        const rawHook = (newTitle || newBody.split(/[。！？\n]/)[0] || "").replace(/[！!。．]+$/g, '').trim();
-        const combinedText = `${rawHook} ${newBody}`;
-        const isAestheticHook = LEXICON.aestheticWords.some(w => combinedText.includes(w));
-
-        if (!rawHook) {
-          newTitle = isAestheticHook
-            ? "想讓每天出門的日常穿搭更有質感嗎？"
-            : "早八通勤或趕報告，總覺得少了神隊友嗎？";
-        } else if (rawHook.includes("需要")) {
-          newTitle = rawHook.replace(/需要(一點|一個)?/, "總是找不到") + "嗎？";
-        } else if (rawHook.includes("覺得") || rawHook.includes("怕") || rawHook.includes("擔心")) {
-          newTitle = rawHook.replace(/^(總是|常常|每次)?/, "你是不是也") + "？";
-        } else if (isAestheticHook) {
-          const cleanSubject = rawHook.replace(/(不可缺少的|推薦|首選|必備|單品)/g, '').trim();
-          newTitle = cleanSubject.length >= 4 && cleanSubject.length <= 22
-            ? `想讓「${cleanSubject}」成為你的穿搭亮點嗎？`
-            : "想讓日常穿搭與生活質感瞬間升級嗎？";
-        } else if (rawHook.length <= 22) {
-          newTitle = `還在煩惱「${rawHook}」嗎？`;
-        } else {
-          const firstClause = rawHook.split(/[，,、]/)[0].trim();
-          newTitle = firstClause.length >= 4 && firstClause.length <= 22
-            ? `還在煩惱「${firstClause}」嗎？`
-            : "正在尋找更適合大學生日常的實用好物嗎？";
-        }
-        rules.push("將平淡標題重構為自然反問痛點句以提升首秒注意力");
-      }
-
-      // 依文案訴求自然補強第二人稱與校園情境（避免每次重複硬塞同一句罐頭開場白）
-      if (!newBody.includes("你") && !newBody.includes("您")) {
-        const hasVibe = LEXICON.aestheticWords.some(w => newBody.includes(w));
-        const hasValue = LEXICON.valueWords.some(w => newBody.includes(w));
-        if (hasVibe) {
-          newBody = `${newBody} 讓你的日常穿搭與生活質感瞬間升級！`;
-          rules.push("自然融入第二人稱生活質感結語，避免制式開場");
-        } else if (hasValue) {
-          newBody = `${newBody} 幫你省荷包又不踩雷，上課通勤都實用！`;
-          rules.push("自然融入第二人稱高 CP 值生活結語，避免制式開場");
-        } else {
-          newBody = `${newBody} 陪你輕鬆搞定早八通勤與日常大小事！`;
-          rules.push("自然融入第二人稱校園生活場景結語，避免制式開場");
-        }
-      }
-
-      if (!newCta || LEXICON.highFrictionCta.some(w => newCta.includes(w))) {
-        newCta = "領取學生專屬優惠";
-        rules.push("替換為低阻力行動呼籲按鈕以降低點擊門檻");
-      }
-
-      const afterScore = scoreAdCopy(newTitle, newBody, newCta, platformKey).total;
-      const logEl = document.getElementById(`optimizeLog${variant}`);
-      const undoBtn = document.getElementById(`undoOptBtn${variant}`);
-
-      if (afterScore <= beforeScore) {
-        logEl.innerHTML = `<div class="font-semibold text-[#3B5049]">文案已達高分狀態</div><div>目前文案評分（${beforeScore} 分）表現已相當完整，系統自動維持原版內容。</div>`;
-        logEl.classList.remove('hidden');
-        undoBtn.classList.add('hidden');
-        showToast("目前文案已具高水準，維持原版內容");
-        return;
-      }
-
-      titleEl.value = newTitle;
-      bodyEl.value = newBody;
-      ctaEl.value = newCta;
-      updateCharCount();
-
-      const gain = (afterScore - beforeScore).toFixed(1);
-      logEl.innerHTML = `
-        <div class="font-semibold text-[#3B5049] mb-1">優化重點（${beforeScore} 分 提升至 ${afterScore} 分，+${gain} 分）：</div>
-        <ul class="space-y-0.5">${rules.map(r => `<li>• ${escapeHtml(r)}</li>`).join('')}</ul>
-      `;
-      logEl.classList.remove('hidden');
-      undoBtn.classList.remove('hidden');
-
-      runAnalysis(false);
-      showToast(`已完成版本 ${variant} 文案優化`);
-    }
-
-    function undoOptimizeCopy(variant) {
-      const snap = preOptimizeSnapshot[variant];
-      if (!snap) return;
-      document.getElementById(`title${variant}`).value = snap.title;
-      document.getElementById(`body${variant}`).value = snap.body;
-      document.getElementById(`cta${variant}`).value = snap.cta;
-      preOptimizeSnapshot[variant] = null;
-      document.getElementById(`undoOptBtn${variant}`).classList.add('hidden');
-      document.getElementById(`optimizeLog${variant}`).classList.add('hidden');
-      updateCharCount();
-      runAnalysis(false);
-      showToast(`已還原版本 ${variant} 原始文案`);
     }
 
     function renderDimensionsSection(copyA, copyB, plat) {
@@ -2195,12 +2013,10 @@
       onImageTagChange,
       refreshImageComputed,
       updateCharCount,
-      autoOptimizeCopy,
       copyVariantText,
       resetEvaluationResults,
       clearVariantCopy,
       clearAllCopy,
-      undoOptimizeCopy,
       runAnalysis,
       selectMockupTarget,
       saveCurrentToHistory,
