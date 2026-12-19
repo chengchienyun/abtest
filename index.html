@@ -1096,7 +1096,10 @@
       const colorHarmony = clamp(36 + Math.min(raw.avgSaturation * 0.65, 30) + raw.warmRatio * 0.35 + (hasVibe ? 14 : 0));
       const focalClarity = clamp(38 + raw.contrast * 0.28 + (100 - Math.abs(raw.edgeScore - 50)) * 0.25 + (hasDiagram ? 16 : 0) + (hasCert ? 10 : 0));
       const techTrust = clamp(34 + raw.edgeScore * 0.32 + (hasDiagram ? 24 : 0) + (hasCert ? 22 : 0));
-      const lifestyleAppeal = clamp(30 + raw.warmRatio * 0.55 + raw.avgSaturation * 0.35 + (hasSmile ? 24 : 0) + (hasVibe ? 18 : 0));
+      // 當畫面無人物互動（hasSmile === false）時，抑制 Warm 與 Sat 在 V5 的跨維度重複加權，避免純靜物暖色背景過度主導總分
+      const warmWeightV5 = hasSmile ? 0.55 : 0.12;
+      const satWeightV5 = hasSmile ? 0.35 : 0.10;
+      const lifestyleAppeal = clamp(30 + raw.warmRatio * warmWeightV5 + raw.avgSaturation * satWeightV5 + (hasSmile ? 24 : 0) + (hasVibe ? 18 : 0));
       const platformFit = clamp(44 + brightnessFit * 0.6 + (hasVibe || hasDiagram ? 14 : 6) + (hasSmile || hasCert ? 10 : 0));
 
       const dims = {
