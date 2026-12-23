@@ -40,9 +40,12 @@
   <header class="bg-white border-b border-[#E5E2DC] sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
       <div class="space-y-0.5">
-        <h1 class="text-lg sm:text-xl font-bold text-[#2B2926] tracking-tight">
-          大學生（18–24 歲）廣告素材測試預測系統
-        </h1>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg sm:text-xl font-bold text-[#2B2926] tracking-tight">
+            大學生（18–24 歲）廣告素材測試預測系統
+          </h1>
+          
+        </div>
         <p class="text-xs text-[#6E6963]">
           針對 18–24 歲大學生受眾的社群廣告文案、圖片與 2×2 圖文混搭前測工具
         </p>
@@ -102,7 +105,7 @@
       <div>
         <label class="block text-xs font-semibold text-[#5A544E] mb-1.5">廣告行銷主目標</label>
         <div class="w-full bg-[#F2F0EB] border border-[#E5E2DC] rounded-lg px-3.5 py-2.5 text-xs sm:text-sm text-[#2B2926] font-semibold">
-          最大化點擊與瀏覽率
+          最大化偏好與點擊選擇率
         </div>
       </div>
     </section>
@@ -342,7 +345,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#EFECE6] pb-3">
           <div>
             <h3 class="text-base font-bold text-[#2B2926]">2×2 圖文交叉排名矩陣</h3>
-            <p class="text-xs text-[#6E6963] mt-0.5">依據所選平台的瀏覽習慣與圖文搭配效果，比較四種混搭組合的預估點擊表現</p>
+            <p class="text-xs text-[#6E6963] mt-0.5">依據所選平台的瀏覽習慣與圖文交互權重計算</p>
           </div>
           <span id="matrixPlatformBadge" class="px-3 py-1 rounded-lg bg-[#EDF2F0] text-[#3B5049] text-xs font-semibold border border-[#CFDAD5]"></span>
         </div>
@@ -561,10 +564,13 @@
       highFrictionCta: ["立即購買", "立即下單", "立即結帳", "註冊會員"]
     };
 
+    // V2 校準參數：依 18-24 歲受眾表單 (n=130) 結果修正跨模態交互權重
     const MODEL_PARAMS = {
       sensitivityK: 0.085,
       imgHedonicRatio: 0.50,
-      synergyBonus: 4.5
+      consistencyBonus: 4.5,   // 風格一致（AA / BB）加成
+      complementBonus: 1.0,    // 跨風格互補（AB：氛圍圖＋實用文）加成
+      mismatchPenalty: -1.5    // 風格落差（BA：機能圖＋感性文）扣分
     };
 
     let currentTestMode = 'copy';
@@ -1096,7 +1102,6 @@
       const colorHarmony = clamp(36 + Math.min(raw.avgSaturation * 0.65, 30) + raw.warmRatio * 0.35 + (hasVibe ? 14 : 0));
       const focalClarity = clamp(38 + raw.contrast * 0.28 + (100 - Math.abs(raw.edgeScore - 50)) * 0.25 + (hasDiagram ? 16 : 0) + (hasCert ? 10 : 0));
       const techTrust = clamp(34 + raw.edgeScore * 0.32 + (hasDiagram ? 24 : 0) + (hasCert ? 22 : 0));
-      // 當畫面無人物互動（hasSmile === false）時，抑制 Warm 與 Sat 在 V5 的跨維度重複加權，避免純靜物暖色背景過度主導總分
       const warmWeightV5 = hasSmile ? 0.55 : 0.12;
       const satWeightV5 = hasSmile ? 0.35 : 0.10;
       const lifestyleAppeal = clamp(30 + raw.warmRatio * warmWeightV5 + raw.avgSaturation * satWeightV5 + (hasSmile ? 24 : 0) + (hasVibe ? 18 : 0));
@@ -1443,16 +1448,16 @@
           let diagTag = "標準搭配組合";
           let diagStyle = "bg-[#F2F0EB] text-[#5A544E]";
 
-          if (p.imgRes.orientation === 'hedonic' && p.copyRes.orientation === 'utilitarian') {
-            interactionBonus = MODEL_PARAMS.synergyBonus;
-            diagTag = "黃金互補：吸睛氛圍圖搭配實用痛點文案";
+          if (p.imgRes.orientation === p.copyRes.orientation) {
+            interactionBonus = MODEL_PARAMS.consistencyBonus;
+            diagTag = "風格一致：圖文訴求連貫清晰（表單驗證勝出型態）";
             diagStyle = "bg-[#EDF2F0] text-[#3B5049]";
-          } else if (p.imgRes.orientation === p.copyRes.orientation) {
-            interactionBonus = Number((MODEL_PARAMS.synergyBonus * 0.45).toFixed(1));
-            diagTag = "風格一致：圖文訴求連貫清晰";
+          } else if (p.imgRes.orientation === 'hedonic' && p.copyRes.orientation === 'utilitarian') {
+            interactionBonus = MODEL_PARAMS.complementBonus;
+            diagTag = "跨風格互補：吸睛氛圍圖搭配實用痛點文案";
             diagStyle = "bg-[#F4EFE9] text-[#5C5147]";
           } else {
-            interactionBonus = Number((-MODEL_PARAMS.synergyBonus * 0.35).toFixed(1));
+            interactionBonus = MODEL_PARAMS.mismatchPenalty;
             diagTag = "風格落差：硬核規格圖搭配感性文案易有預期差";
             diagStyle = "bg-[#F5E7E4] text-[#8F4339]";
           }
@@ -1482,11 +1487,11 @@
                 最佳推薦組合：${topCombo.label}
               </h2>
               <p class="text-xs sm:text-sm text-[#5A544E] leading-relaxed">
-                在「${plat.label}」投放情境下，此組合綜合評分為 ${topCombo.total} 分，預估點擊分配占比 ${topCombo.sharePct}%。核心亮點為「${topCombo.diagTag}」。
+                在「${plat.label}」投放情境下，此組合綜合評分為 ${topCombo.total} 分，預估偏好選擇占比 ${topCombo.sharePct}%。核心亮點為「${topCombo.diagTag}」。
               </p>
             </div>
             <div class="bg-[#F7F6F2] border border-[#E5E2DC] rounded-lg px-6 py-4 text-center min-w-[170px]">
-              <div class="text-xs text-[#7A746D] font-medium">預估點擊分配占比</div>
+              <div class="text-xs text-[#7A746D] font-medium">預估偏好選擇占比</div>
               <div class="text-3xl font-bold text-[#5C766D] mt-1">${topCombo.sharePct}%</div>
               <div class="text-[11px] text-[#6E6963] mt-1">綜合評分 ${topCombo.total} 分</div>
             </div>
@@ -1501,7 +1506,7 @@
                   <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${idx === 0 ? 'bg-[#5C766D] text-white' : 'bg-[#E5E2DC] text-[#45413C]'}">第 ${idx + 1} 名</span>
                   <span class="text-sm font-bold text-[#2B2926]">${c.label}</span>
                 </div>
-                <div class="text-[11px] text-[#6E6963] mt-1">文案 ${c.copyRes.total} 分 · 圖片 ${c.imgRes.totalScore} 分</div>
+                <div class="text-[11px] text-[#6E6963] mt-1">文案 ${c.copyRes.total} 分 · 圖片 ${c.imgRes.totalScore} 分 · 交互 ${c.interactionBonus >= 0 ? '+' : ''}${c.interactionBonus}</div>
               </div>
               <div class="text-right">
                 <div class="text-lg font-bold text-[#2B2926]">${c.total} 分</div>
